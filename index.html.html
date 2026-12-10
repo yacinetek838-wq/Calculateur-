@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculateur de moyenne – L3 Électrotechnique S1</title>
+<style>
+:root{--bg:#0a0d14;--card:#111622;--bd:#1f2638;--tx:#f1f4fa;--mu:#8590a8;--ok:#22c55e;--ko:#ef4444;--bl:#3b82f6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:16px;max-width:720px;margin-inline:auto}
+h1{font-size:1.4rem;margin:8px 0 2px}
+.sub{color:var(--mu);font-size:.85rem;margin-bottom:16px}
+.mod{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px;margin-bottom:12px}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.name{font-weight:800;text-transform:uppercase;font-size:.95rem}
+.badge{font-size:.7rem;font-weight:800;padding:5px 10px;border-radius:99px;white-space:nowrap;color:#fff}
+.badge.ok{background:#16a34a}.badge.ko{background:#dc2626}
+.tags{display:flex;gap:6px;margin:8px 0}
+.tag{font-size:.7rem;font-weight:700;padding:4px 9px;border-radius:99px;background:#14213d;color:#60a5fa}
+.tag.c{background:#1c1b3f;color:#818cf8}
+.row{display:flex;gap:10px}
+.f{flex:1}
+.f label{display:flex;justify-content:space-between;font-size:.72rem;font-weight:700;color:var(--mu);text-transform:uppercase;margin-bottom:4px}
+.f label b{color:var(--bl)}
+.f input{width:100%;font-size:1.3rem;font-weight:700;text-align:center;color:var(--tx);background:#0d131d;border:2px solid var(--bd);border-radius:12px;padding:10px}
+.f input.ok{border-color:#166534}.f input.ko{border-color:#7f1d1d}
+.moy{margin-top:10px;border-top:1px solid var(--bd);padding-top:8px;font-size:.75rem;color:var(--mu)}
+.moy span{font-size:1.7rem;font-weight:800;margin-right:6px}
+.ok-t{color:var(--ok)}.ko-t{color:var(--ko)}
+.res{position:sticky;bottom:8px;background:linear-gradient(135deg,#2563eb,#7c3aed);border-radius:18px;padding:14px;margin-top:16px;box-shadow:0 8px 30px #0008}
+.res .big{font-size:2rem;font-weight:800}
+.res .line{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+.res small{opacity:.9}
+.btns{display:flex;gap:10px;margin-top:10px}
+button{flex:1;border:0;border-radius:12px;padding:11px;font-weight:800;color:#fff;cursor:pointer}
+.s{background:#16a34a}.r{background:#be185d}
+</style>
+</head>
+<body>
+<h1>Calculateur de moyenne</h1>
+<div class="sub">Faculté de Technologie · L3 Électrotechnique · Semestre 1</div>
+<div id="list"></div>
+
+<div class="res">
+  <div class="line"><div><small>Moyenne du semestre</small><div class="big" id="avg">–</div></div>
+  <div style="text-align:right"><div id="status" style="font-weight:800"></div><small id="cred"></small></div></div>
+  <div class="btns"><button class="s" id="save">SAUVER</button><button class="r" id="reset">RÉINITIALISER</button></div>
+</div>
+
+<script>
+// Données des modules (coef, crédits, composantes avec pondération) + notes d'exemple
+const M=[
+ {n:"Capteurs et métrologie",c:1,cr:1,p:[["Examen",1,5]]},
+ {n:"TP Systèmes asservis / TP Capteurs",c:1,cr:2,p:[["TP",1,11]]},
+ {n:"TP Électronique de puissance",c:1,cr:2,p:[["TP",1,13]]},
+ {n:"Théorie du champ électromagnétique",c:2,cr:4,p:[["TD",.4,4],["Examen",.6,2]]},
+ {n:"Schémas et appareillage électrique",c:2,cr:3,p:[["TP",.4,14],["Examen",.6,10]]},
+ {n:"Réseaux électriques",c:3,cr:6,p:[["TD",.4,14],["Examen",.6,10]]},
+ {n:"Conception des systèmes électriques",c:1,cr:1,p:[["Examen",1,7]]},
+ {n:"TP Réseaux électriques",c:1,cr:2,p:[["TP",1,9]]},
+ {n:"Systèmes asservis",c:2,cr:4,p:[["TD",.4,8],["Examen",.6,10]]},
+ {n:"Logiciels de simulation",c:1,cr:1,p:[["Examen",1,10]]},
+ {n:"Électronique de puissance",c:2,cr:4,p:[["TD",.4,17],["Examen",.6,10]]}
+];
+const KEY="moy_L3_S1";
+const list=document.getElementById("list");
+
+function build(vals){
+  list.innerHTML=M.map((m,i)=>`
+  <div class="mod" data-i="${i}">
+    <div class="top"><div class="name">${m.n}</div><div class="badge" id="b${i}"></div></div>
+    <div class="tags"><span class="tag">COEF ${m.c}</span><span class="tag c">${m.cr} CRÉDIT${m.cr>1?"S":""}</span></div>
+    <div class="row">${m.p.map((p,j)=>`
+      <div class="f"><label>${p[0]}<b>${Math.round(p[1]*100)}%</b></label>
+      <input type="number" inputmode="decimal" min="0" max="20" step="0.25" data-j="${j}" value="${vals?vals[i][j]:p[2]}"></div>`).join("")}
+    </div>
+    <div class="moy"><span id="m${i}"></span>MOYENNE / 20</div>
+  </div>`).join("");
+  list.querySelectorAll("input").forEach(inp=>inp.addEventListener("input",calc));
+  calc();
+}
+
+function calc(){
+  let sc=0,sk=0,cred=0,tot=0;
+  M.forEach((m,i)=>{
+    const ins=list.querySelectorAll(`[data-i="${i}"] input`);
+    let mo=0;
+    ins.forEach((inp,j)=>{
+      let v=parseFloat(inp.value.replace(",","."));
+      if(isNaN(v))v=0; v=Math.min(20,Math.max(0,v));
+      mo+=v*m.p[j][1];
+      inp.className=v>=10?"ok":"ko";
+    });
+    const ok=mo>=10;
+    document.getElementById("m"+i).textContent=mo.toFixed(2);
+    document.getElementById("m"+i).className=ok?"ok-t":"ko-t";
+    const b=document.getElementById("b"+i);
+    b.textContent=ok?"VALIDÉ":"NON VALIDÉ";b.className="badge "+(ok?"ok":"ko");
+    sc+=mo*m.c;sk+=m.c;tot+=m.cr;if(ok)cred+=m.cr;
+  });
+  const avg=sc/sk, pass=avg>=10;
+  if(pass)cred=tot; // compensation : semestre validé => tous les crédits acquis
+  document.getElementById("avg").textContent=avg.toFixed(2)+" / 20";
+  document.getElementById("status").textContent=pass?"SEMESTRE VALIDÉ ✅":"SEMESTRE NON VALIDÉ ❌";
+  document.getElementById("cred").textContent=cred+" / "+tot+" crédits";
+}
+
+function values(){return [...list.querySelectorAll(".mod")].map(d=>[...d.querySelectorAll("input")].map(i=>i.value));}
+document.getElementById("save").onclick=()=>{try{localStorage.setItem(KEY,JSON.stringify(values()));alert("Notes sauvegardées ✔");}catch(e){alert("Sauvegarde impossible");}};
+document.getElementById("reset").onclick=()=>{try{localStorage.removeItem(KEY);}catch(e){} build(M.map(m=>m.p.map(()=>"")));};
+
+let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY));}catch(e){}
+build(saved&&saved.length===M.length?saved:null);
+</script>
+</body>
+</html>
